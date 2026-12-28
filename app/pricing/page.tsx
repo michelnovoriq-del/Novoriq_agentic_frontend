@@ -21,11 +21,11 @@ const plans = [
     price: "$0",
     cadence: "Forever",
     badge: "Available now",
-    description: "Full core reconciliation workflow with volume limits.",
+    description: "Start reconciling with the essential workflow.",
     features: [
-      "2 reconciliation runs/month",
+      "3 reconciliation runs/month",
       "2 files/run",
-      "2,500 rows/file",
+      "250 rows/file",
       "1 user",
       "1 workspace",
       "Core matching and review",
@@ -34,14 +34,32 @@ const plans = [
     ],
   },
   {
+    code: "starter",
+    name: "Starter",
+    price: "$79",
+    cadence: "per month",
+    badge: undefined,
+    description: "For individuals handling regular reconciliation work.",
+    features: [
+      "25 reconciliation runs/month",
+      "2 files/run",
+      "10,000 rows/file",
+      "1 user",
+      "5 client workspaces",
+      "90-day detailed history",
+      "Full audit history",
+      "Email support",
+    ],
+  },
+  {
     code: "professional",
     name: "Professional",
-    price: "$29",
+    price: "$199",
     cadence: "per month",
     badge: undefined,
     description: "For finance teams running recurring reconciliation operations.",
     features: [
-      "50 reconciliation runs/month",
+      "75 reconciliation runs/month",
       "3 files/run",
       "25,000 rows/file",
       "3 users",
@@ -49,48 +67,29 @@ const plans = [
       "12-month detailed history",
       "Full audit history",
       "Priority email support",
-      "AI mapping coming soon",
     ],
   },
   {
     code: "firm",
     name: "Firm",
-    price: "$79",
+    price: "$499",
     cadence: "per month",
     badge: "Firm favorite",
-    description: "Best for accounting firms managing multiple clients and team members.",
+    description: "For accounting firms managing multiple clients and team members.",
     features: [
-      "150 reconciliation runs/month",
+      "200 reconciliation runs/month",
       "4 files/run",
       "50,000 rows/file",
       "10 users",
       "75 client workspaces",
       "24-month detailed history",
+      "Full audit history",
       "Priority onboarding",
-      "Advanced approvals coming soon",
-      "AI explanations coming soon",
-    ],
-  },
-  {
-    code: "enterprise",
-    name: "Enterprise",
-    price: "$199",
-    cadence: "per month",
-    badge: "Tier 4",
-    description: "Higher-volume reconciliation capacity for larger operating teams.",
-    features: [
-      "400 reconciliation runs/month",
-      "6 files/run",
-      "150,000 rows/file",
-      "25 users",
-      "250 client workspaces",
-      "36-month detailed history",
-      "Dedicated success support",
-      "Audit export coming soon",
-      "Advanced approvals coming soon",
+      "Priority email support",
     ],
   },
 ] as const;
+
 
 export default function PricingPage() {
   const { user, account, isAuthenticated, refreshAccount } = useAuth();
@@ -107,16 +106,15 @@ export default function PricingPage() {
     mutationFn: api.syncWhopAccess,
     onSuccess: async (status) => { await billingStatus.refetch(); await refreshAccount(); return status; },
   });
-
-  function beginUpgrade(plan: (typeof plans)[number]) {
+function beginUpgrade(plan: (typeof plans)[number]) {
     if (plan.code === "free") return;
     setConfirmedEmail(false);
     setSelectedPlan(plan);
   }
 
   function continueToWhop() {
-    if (!confirmedEmail || !selectedPlan || !user?.email) return;
-    window.location.assign(`/billing/checkout?plan=${selectedPlan.code}`);
+    if (!confirmedEmail || !selectedCheckoutUrl) return;
+    window.open(selectedCheckoutUrl, "_blank", "noopener,noreferrer");
   }
 
   return (
@@ -161,9 +159,11 @@ export default function PricingPage() {
           <div className="mt-8 grid gap-4 lg:grid-cols-4">
             {plans.map((plan) => {
               const isFree = plan.code === "free";
+              const checkoutUrl = !isFree ? checkoutUrls[plan.code as PaidPlanCode] : "";
+              const unavailable = !isFree && !checkoutUrl;
               const currentCode = account?.subscription.plan_code ?? billingStatus.data?.plan_code;
               const isCurrent = currentCode === plan.code;
-              const isPaid = currentCode === "professional" || currentCode === "firm" || currentCode === "enterprise";
+              const isPaid = currentCode === "starter" || currentCode === "professional" || currentCode === "firm";
               const selected = intendedPlan === plan.code;
               return (
                 <Card key={plan.code} className={`flex rounded-lg bg-[#FFF8ED] p-5 ${selected ? "ring-2 ring-skybrand" : ""}`}>
@@ -198,10 +198,15 @@ export default function PricingPage() {
                       <Button className="mt-6 w-full" variant="outline" disabled>Current plan</Button>
                     ) : isAuthenticated ? (
                       <>
-                        <Button className="mt-6 w-full" variant="sky" onClick={() => beginUpgrade(plan)}>
+                        <Button className="mt-6 w-full" variant="sky" onClick={() => beginUpgrade(plan)} disabled={unavailable}>
                           Upgrade with Whop
                           <ExternalLink className="h-4 w-4" />
                         </Button>
+                        {unavailable ? (
+                          <p className="mt-3 text-xs font-semibold text-[#EF4444]">
+                            Checkout is temporarily unavailable. Contact Novoriq support.
+                          </p>
+                        ) : null}
                       </>
                     ) : (
                       <Button asChild className="mt-6 w-full" variant="sky">
