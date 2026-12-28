@@ -9,10 +9,11 @@ import { Button } from "@/components/ui/button";
 import { PublicHeader } from "@/components/layout/public-header";
 import { PublicFooter } from "@/components/layout/public-footer";
 
-type PaidPlan = "professional" | "firm" | "enterprise";
+type PaidPlan = "starter" | "professional" | "firm" | "enterprise";
 
 function isPaidPlan(value: string | null): value is PaidPlan {
   return (
+    value === "starter" ||
     value === "professional" ||
     value === "firm" ||
     value === "enterprise"
