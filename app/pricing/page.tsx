@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, ExternalLink, Loader2, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,14 @@ import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicHeader } from "@/components/layout/public-header";
 
 const supportEmail = "michelnovoriq@gmail.com";
+
+type PaidPlanCode = "starter" | "professional" | "firm";
+
+const checkoutUrls: Record<PaidPlanCode, string> = {
+  starter: process.env.NEXT_PUBLIC_WHOP_STARTER_CHECKOUT_URL ?? "",
+  professional: process.env.NEXT_PUBLIC_WHOP_PROFESSIONAL_CHECKOUT_URL ?? "",
+  firm: process.env.NEXT_PUBLIC_WHOP_FIRM_CHECKOUT_URL ?? "",
+};
 
 const plans = [
   {
@@ -96,6 +104,10 @@ export default function PricingPage() {
   const [intendedPlan, setIntendedPlan] = useState<string | null>(null);
   useEffect(() => setIntendedPlan(new URLSearchParams(window.location.search).get("plan")), []);
   const [selectedPlan, setSelectedPlan] = useState<(typeof plans)[number] | null>(null);
+  const selectedCheckoutUrl = useMemo(() => {
+    if (!selectedPlan || selectedPlan.code === "free") return "";
+    return checkoutUrls[selectedPlan.code as PaidPlanCode];
+  }, [selectedPlan]);
   const [confirmedEmail, setConfirmedEmail] = useState(false);
   const billingStatus = useQuery({
     queryKey: ["billing", "status"],
