@@ -98,7 +98,6 @@ const plans = [
   },
 ] as const;
 
-
 export default function PricingPage() {
   const { user, account, isAuthenticated, refreshAccount } = useAuth();
   const [intendedPlan, setIntendedPlan] = useState<string | null>(null);
@@ -118,15 +117,16 @@ export default function PricingPage() {
     mutationFn: api.syncWhopAccess,
     onSuccess: async (status) => { await billingStatus.refetch(); await refreshAccount(); return status; },
   });
-function beginUpgrade(plan: (typeof plans)[number]) {
+
+  function beginUpgrade(plan: (typeof plans)[number]) {
     if (plan.code === "free") return;
     setConfirmedEmail(false);
     setSelectedPlan(plan);
   }
 
   function continueToWhop() {
-    if (!confirmedEmail || !selectedCheckoutUrl) return;
-    window.open(selectedCheckoutUrl, "_blank", "noopener,noreferrer");
+    if (!confirmedEmail || !selectedPlan || !user?.email) return;
+    window.location.assign(`/billing/checkout?plan=${selectedPlan.code}`);
   }
 
   return (
@@ -171,8 +171,6 @@ function beginUpgrade(plan: (typeof plans)[number]) {
           <div className="mt-8 grid gap-4 lg:grid-cols-4">
             {plans.map((plan) => {
               const isFree = plan.code === "free";
-              const checkoutUrl = !isFree ? checkoutUrls[plan.code as PaidPlanCode] : "";
-              const unavailable = !isFree && !checkoutUrl;
               const currentCode = account?.subscription.plan_code ?? billingStatus.data?.plan_code;
               const isCurrent = currentCode === plan.code;
               const isPaid = currentCode === "starter" || currentCode === "professional" || currentCode === "firm";
@@ -210,15 +208,10 @@ function beginUpgrade(plan: (typeof plans)[number]) {
                       <Button className="mt-6 w-full" variant="outline" disabled>Current plan</Button>
                     ) : isAuthenticated ? (
                       <>
-                        <Button className="mt-6 w-full" variant="sky" onClick={() => beginUpgrade(plan)} disabled={unavailable}>
+                        <Button className="mt-6 w-full" variant="sky" onClick={() => beginUpgrade(plan)}>
                           Upgrade with Whop
                           <ExternalLink className="h-4 w-4" />
                         </Button>
-                        {unavailable ? (
-                          <p className="mt-3 text-xs font-semibold text-[#EF4444]">
-                            Checkout is temporarily unavailable. Contact Novoriq support.
-                          </p>
-                        ) : null}
                       </>
                     ) : (
                       <Button asChild className="mt-6 w-full" variant="sky">

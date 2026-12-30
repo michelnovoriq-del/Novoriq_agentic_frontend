@@ -24,7 +24,7 @@ test("use cases and trust pages have unique headings", async ({ page }) => {
   }
 });
 
-test("pricing preserves required prices", async ({ page }) => {await page.goto("/pricing");for(const value of ["$0","$29","$79","$199"])await expect(page.getByText(value,{exact:true})).toBeVisible();});
+test("pricing preserves required prices", async ({ page }) => {await page.goto("/pricing");for(const value of ["$0","$79","$199","$499"])await expect(page.getByText(value,{exact:true})).toBeVisible();});
 test("sitemap and robots render", async ({ request }) => {expect((await request.get("/sitemap.xml")).status()).toBe(200);expect((await request.get("/robots.txt")).status()).toBe(200);});
 test("public navigation and registration links work", async ({ page, isMobile }) => {
   await page.goto("/");
